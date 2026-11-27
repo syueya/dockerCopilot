@@ -102,15 +102,16 @@
       <dc-modal-heading title="导入镜像" subtitle="从本地镜像包导入，支持 docker save 生成的 tar 文件" (closed)="closeImport()" />
       <div class="modal-body">
         <label class="form-field d-block mt-20 fs-12"
-          >镜像包文件<input
+          >镜像包文件<span
+            class="text-muted ml-8"
+            title="在源机器执行 docker save -o image.tar 镜像名:标签，再上传生成的 tar 文件；支持 gzip/bzip2 压缩包"
+            >ⓘ</span
+          ><input
             class="field-control d-block mt-8 py-12 px-12"
             type="file"
             accept=".tar,.tar.gz,.tgz,.tar.bz2,application/x-tar,application/gzip"
             (change)="chooseImportFile($event)"
         /></label>
-        <p class="form-hint m-0 mt-8 fs-12 text-muted lh-15">
-          在源机器执行 <code>docker save -o image.tar 镜像名:标签</code>，再上传生成的 tar 文件；支持 gzip/bzip2 压缩包。
-        </p>
         @if (importFile(); as file) {
           <div class="d-flex items-center justify-between gap-12 mt-16 py-10 px-12 border-1 rounded-7 fs-12">
             <span class="text-ellipsis min-w-0" [title]="importFileName()">{{ importFileName() }}</span>
@@ -124,9 +125,6 @@
             </button>
           </div>
         }
-        <p class="form-hint m-0 mt-8 fs-12 text-muted lh-15">
-          开始导入后弹窗会关闭，上传与导入在后台继续；可在「任务」页面查看进度或停止任务。
-        </p>
         @if (importError()) {
           <p class="message error mt-12 fs-12">{{ importError() }}</p>
         }
