@@ -86,7 +86,8 @@ export class SettingsDialogComponent {
         this.retentionDraft = data.retention ?? 10;
         this.pullTimeoutDraft = data.pullTimeoutSec ?? 0;
         if (data.defaultHubUrls?.length) this.defaultHubUrls = [...data.defaultHubUrls];
-        this.hubUrlsDraft = [...(data.hubUrls ?? this.defaultHubUrls)];
+        // 空数组是有效的「已清空」状态，只有字段缺失/null 才回退默认值。
+        this.hubUrlsDraft = Array.isArray(data.hubUrls) ? [...data.hubUrls] : [...this.defaultHubUrls];
         if (data.proxy) this.proxyDraft = { ...data.proxy };
       },
       error: () => {

@@ -35,7 +35,8 @@ func SnapshotAppSettings() AppSettingsData {
 		LogLevel:       LevelSettings{Level: s.LogLevel, Options: settingstore.LogLevelOptions()},
 		Retention:      s.Retention,
 		PullTimeoutSec: s.PullTimeoutSec,
-		HubURLs:        append([]string(nil), s.HubURLs...),
+		// 用空切片而非 nil：nil 会被序列化成 null，前端会误判成「未配置」而回退到默认加速源。
+		HubURLs:        append([]string{}, s.HubURLs...),
 		DefaultHubURLs: settingstore.DefaultHubURLList(),
 		Proxy:          settingstore.ProxySettings{GithubProxy: s.GithubProxy},
 	}
