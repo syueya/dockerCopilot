@@ -13,7 +13,6 @@ type AppSettingsData struct {
 	Retention      int                        `json:"retention"`
 	PullTimeoutSec int                        `json:"pullTimeoutSec"`
 	HubURLs        []string                   `json:"hubUrls"`
-	DefaultHubURLs []string                   `json:"defaultHubUrls"`
 	Proxy          settingstore.ProxySettings `json:"proxy"`
 }
 
@@ -35,10 +34,9 @@ func SnapshotAppSettings() AppSettingsData {
 		LogLevel:       LevelSettings{Level: s.LogLevel, Options: settingstore.LogLevelOptions()},
 		Retention:      s.Retention,
 		PullTimeoutSec: s.PullTimeoutSec,
-		// 用空切片而非 nil：nil 会被序列化成 null，前端会误判成「未配置」而回退到默认加速源。
-		HubURLs:        append([]string{}, s.HubURLs...),
-		DefaultHubURLs: settingstore.DefaultHubURLList(),
-		Proxy:          settingstore.ProxySettings{GithubProxy: s.GithubProxy},
+		// 用空切片而非 nil：nil 会被序列化成 null，前端会误判成「未配置」而回退默认加速源。
+		HubURLs: append([]string{}, s.HubURLs...),
+		Proxy:   settingstore.ProxySettings{GithubProxy: s.GithubProxy},
 	}
 }
 

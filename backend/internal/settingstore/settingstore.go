@@ -52,20 +52,8 @@ const (
 	defaultPullTimeoutSec      = 300
 )
 
-// DefaultHubURLs 官方 Docker Hub 检查更新时的默认加速源（仅 host，按优先级）。
-// 与历史 DefaultAcceleratorHostList 保持一致；用户可在设置中增删改。
-var DefaultHubURLs = []string{
-	"docker.1ms.run",
-	"docker.m.daocloud.io",
-	"docker.1panel.top",
-	"docker.1panel.live",
-	"proxy.1panel.live",
-	"dockerproxy.1panel.live",
-	"docker.1panel.dev",
-	"docker.anye.in",
-	"hub.rat.dev",
-	"docker.amingg.com",
-}
+// 加速源默认不预置：初始为空表示直连官方 Docker Hub，用户可在设置中自行添加。
+// 不内置第三方加速源，避免默认把镜像请求导向用户未确认的第三方服务。
 
 var settingsMu sync.Mutex
 
@@ -77,7 +65,7 @@ type Settings struct {
 	Retention               int      `json:"retention"`
 	IgnoredContainerUpdates []string `json:"ignoredContainerUpdates,omitempty"`
 	// HubURLs 官方 Docker Hub（docker.io）镜像检查更新时的加速源列表（仅 host，有序）。
-	// 未配置时 GetHubURLs 返回 DefaultHubURLs；用户保存后（含空列表）以持久化值为准。
+	// 默认为空（直连官方）；用户可自行添加，保存后以持久化值为准。
 	HubURLs           []string `json:"hubUrls,omitempty"`
 	HubURLsConfigured bool     `json:"hubUrlsConfigured,omitempty"`
 	GithubProxy       string   `json:"githubProxy,omitempty"`
@@ -99,7 +87,7 @@ func load() Settings {
 		AutoBackupInterval:  defaultAutoBackupInterval,
 		LogLevel:            defaultLogLevel,
 		Retention:           defaultRetention,
-		HubURLs:             append([]string(nil), DefaultHubURLs...),
+		HubURLs:             []string{},
 	}
 	content, err := os.ReadFile(SettingsPath())
 	if err != nil {
@@ -568,18 +556,11 @@ func validHubURLEntry(raw string) error {
 	return nil
 }
 
-// GetHubURLs 返回加速源列表：从未保存过用 DefaultHubURLs；保存过（含空列表）用持久化值。
+// GetHubURLs 返回加速源列表。默认为空（直连官方 Hub），用户添加后以持久化值为准。
 func GetHubURLs() []string {
 	s := load()
 	out := make([]string, len(s.HubURLs))
 	copy(out, s.HubURLs)
-	return out
-}
-
-// DefaultHubURLList 返回内置默认加速源的副本（供前端「恢复默认」）。
-func DefaultHubURLList() []string {
-	out := make([]string, len(DefaultHubURLs))
-	copy(out, DefaultHubURLs)
 	return out
 }
 

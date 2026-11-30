@@ -108,19 +108,14 @@ func TestRetentionValidation(t *testing.T) {
 	}
 }
 
-func TestHubURLsDefaultAndPersistence(t *testing.T) {
+func TestHubURLsDefaultEmptyAndPersistence(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "appSettings.json")
 	t.Setenv("APP_SETTINGS_PATH", path)
 
-	got := GetHubURLs()
-	if len(got) != len(DefaultHubURLs) {
-		t.Fatalf("expected default hub urls, got %v", got)
-	}
-	for i := range DefaultHubURLs {
-		if got[i] != DefaultHubURLs[i] {
-			t.Fatalf("default hub urls mismatch at %d: got=%q want=%q", i, got[i], DefaultHubURLs[i])
-		}
+	// 默认不预置任何加速源：全新安装即直连官方 Hub。
+	if got := GetHubURLs(); len(got) != 0 {
+		t.Fatalf("expected empty default hub urls, got %v", got)
 	}
 
 	// 归一化：URL→host、大小写、去重保序；带路径/非法协议在校验阶段拒绝

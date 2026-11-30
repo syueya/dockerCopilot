@@ -79,7 +79,7 @@ export const previewSettings: AppSettings = {
   updateCheck: { interval: '6h', options: ['off', '30m', '1h', '6h', '12h', '24h'] },
   autoBackup: { interval: '24h', options: ['off', '6h', '12h', '24h', 'week', 'month'] },
   logLevel: { level: 'info', options: ['debug', 'info', 'warn', 'error'] },
-  retention: 10, pullTimeoutSec: 300, hubUrls: ['docker.m.daocloud.io', 'docker.1ms.run'], defaultHubUrls: ['docker.m.daocloud.io', 'docker.1ms.run'], proxy: { githubProxy: '' },
+  retention: 10, pullTimeoutSec: 300, hubUrls: [], proxy: { githubProxy: '' },
 };
 
 export const previewBackups = ['container-backup-2026-08-18.json', 'container-backup-2026-08-17.yaml', 'container-backup-2026-08-10.json'];

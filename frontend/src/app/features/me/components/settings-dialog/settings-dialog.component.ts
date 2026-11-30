@@ -41,11 +41,6 @@ export class SettingsDialogComponent {
   hubUrlsDraft: string[] = [];
   proxyDraft = { githubProxy: '' };
 
-  private defaultHubUrls: string[] = [
-    'docker.1ms.run', 'docker.m.daocloud.io', 'docker.1panel.top', 'docker.1panel.live',
-    'proxy.1panel.live', 'dockerproxy.1panel.live', 'docker.1panel.dev', 'docker.anye.in',
-    'hub.rat.dev', 'docker.amingg.com',
-  ];
   private readonly updateLabels: Record<string, string> = {
     off: '关闭（仅手动检查）', '30m': '每 30 分钟', '1h': '每小时', '6h': '每 6 小时',
     '12h': '每 12 小时', '24h': '每天一次',
@@ -85,9 +80,8 @@ export class SettingsDialogComponent {
         this.logDraft = data.logLevel?.level || 'info';
         this.retentionDraft = data.retention ?? 10;
         this.pullTimeoutDraft = data.pullTimeoutSec ?? 0;
-        if (data.defaultHubUrls?.length) this.defaultHubUrls = [...data.defaultHubUrls];
-        // 空数组是有效的「已清空」状态，只有字段缺失/null 才回退默认值。
-        this.hubUrlsDraft = Array.isArray(data.hubUrls) ? [...data.hubUrls] : [...this.defaultHubUrls];
+        // 后端默认不预置加速源，缺省即空数组；字段缺失时同样按空处理。
+        this.hubUrlsDraft = Array.isArray(data.hubUrls) ? [...data.hubUrls] : [];
         if (data.proxy) this.proxyDraft = { ...data.proxy };
       },
       error: () => {
@@ -104,7 +98,6 @@ export class SettingsDialogComponent {
   }
   removeHubUrl(index: number): void { this.hubUrlsDraft = this.hubUrlsDraft.filter((_, i) => i !== index); }
   updateHubUrl(index: number, value: string): void { const next = [...this.hubUrlsDraft]; next[index] = value; this.hubUrlsDraft = next; }
-  resetHubUrls(): void { this.hubUrlsDraft = [...this.defaultHubUrls]; }
   trackHubUrl(index: number): number { return index; }
 
   saveSettings(): void {

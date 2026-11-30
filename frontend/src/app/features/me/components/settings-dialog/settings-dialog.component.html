@@ -77,13 +77,10 @@
       <dc-form-expansion
         class="mt-20"
         title="Docker加速源"
-        description="用于官方镜像的更新检查，以及本应用内的更新/恢复/Compose 拉取；保存后对新发起的任务生效"
+        description="默认不使用加速源（直连 Docker Hub）。如需加速可自行添加，用于官方镜像的更新检查，以及本应用内的更新/恢复/Compose 拉取；保存后对新发起的任务生效"
       >
         <div expansionActions class="d-flex flex-wrap gap-10">
           <button type="button" class="btn text-white bg-blue" (click)="addHubUrl()">添加</button>
-          <button type="button" class="btn text-white bg-blue" (click)="resetHubUrls()">
-            恢复默认
-          </button>
         </div>
         <div class="d-grid gap-10 mt-12">
           @for (item of hubUrlsDraft; track trackHubUrl($index); let i = $index) {

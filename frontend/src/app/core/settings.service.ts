@@ -28,9 +28,8 @@ export interface AppSettings {
   retention: number;
   /** 拉取镜像超时（秒），0 表示未配置 */
   pullTimeoutSec?: number;
+  /** Docker 加速源，默认为空（直连官方 Hub），用户可自行添加 */
   hubUrls: string[];
-  /** 后端内置默认加速源，供「恢复默认」 */
-  defaultHubUrls?: string[];
   proxy: ProxySettings;
 }
 
