@@ -3,12 +3,6 @@
   list-style: none;
 }
 
-@media (max-width: 1000px) {
-  .about-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-}
-
 @media (max-width: 600px) {
   .feature-list {
     grid-template-columns: minmax(0, 1fr) !important;

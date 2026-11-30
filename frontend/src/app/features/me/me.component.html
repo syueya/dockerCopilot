@@ -11,8 +11,7 @@
 
 <dc-stats [items]="stats()" [columns]="4"></dc-stats>
 
-
-<section class="about-grid d-grid grid-cols-2 gap-20">
+<section class="about-grid">
   <article class="panel p-16">
     <div class="mb-8">
       <div class="fs-18 fw-800 mb-8">项目信息</div>
@@ -46,67 +45,67 @@
         </li>
       </ol>
     </div>
-  </article>
 
-  <article class="panel p-16">
-    <div class="fs-18 fw-800 mb-8">程序更新</div>
-    <div class="d-flex items-center flex-wrap gap-12 mt-8">
-      <span class="fs-14">
-        当前版本 <b>{{ version().version || '未知' }}</b>
-        @if (version().buildDate) {
-          <span class="text-muted fs-12">（{{ version().buildDate }}）</span>
-        }
-      </span>
+    <div class="pt-16">
+      <div class="fs-18 fw-800 mb-8">程序更新</div>
+      <div class="d-flex items-center flex-wrap gap-12 mt-8">
+        <span class="fs-14">
+          当前版本 <b>{{ version().version || '未知' }}</b>
+          @if (version().buildDate) {
+            <span class="text-muted fs-12">（{{ version().buildDate }}）</span>
+          }
+        </span>
 
-      @switch (updatePhase()) {
-        @case ('idle') {
-          <button class="btn text-white bg-blue" (click)="checkUpdate()">
-            <dc-icon name="refresh"></dc-icon>检查更新
-          </button>
+        @switch (updatePhase()) {
+          @case ('idle') {
+            <button class="btn text-white bg-blue" (click)="checkUpdate()">
+              <dc-icon name="refresh"></dc-icon>检查更新
+            </button>
+          }
+          @case ('checking') {
+            <span class="text-muted fs-14">正在检查更新…</span>
+          }
+          @case ('latest') {
+            <span class="text-green fs-14">已是最新版本</span>
+            <button class="btn text-blue border-1" (click)="checkUpdate()">重新检查</button>
+          }
+          @case ('available') {
+            <span class="text-green fs-14">发现新版本 <b>{{ remoteVersion() }}</b></span>
+            <button class="btn text-white bg-blue" (click)="startUpdate()">更新程序</button>
+          }
+          @case ('downloading') {
+            <span class="text-muted fs-14">
+              正在下载更新包… 已等待 {{ waitSeconds() }} 秒
+            </span>
+          }
+          @case ('countdown') {
+            <span class="text-muted fs-14">更新包就绪，服务将在几秒内自动重启…</span>
+          }
+          @case ('restarting') {
+            <span class="text-muted fs-14">服务重启中… 已等待 {{ waitSeconds() }} 秒</span>
+          }
+          @case ('success') {
+            <span class="text-green fs-14">已更新到 {{ remoteVersion() }}，页面即将刷新…</span>
+          }
+          @case ('stale') {
+            <span class="text-muted fs-14">
+              服务已恢复，更新已安装。版本号仍显示为 {{ version().version }}：当前镜像较旧，
+              未携带版本文件切换逻辑，重建/拉取新镜像后版本号即对齐。
+            </span>
+            <button class="btn text-white bg-blue" (click)="reload()">刷新页面</button>
+          }
+          @case ('failed') {
+            <span class="text-red fs-14">{{ updateError() }}</span>
+            <button class="btn text-blue border-1" (click)="checkUpdate()">重试</button>
+          }
         }
-        @case ('checking') {
-          <span class="text-muted fs-14">正在检查更新…</span>
-        }
-        @case ('latest') {
-          <span class="text-green fs-14">已是最新版本</span>
-          <button class="btn text-blue border-1" (click)="checkUpdate()">重新检查</button>
-        }
-        @case ('available') {
-          <span class="text-green fs-14">发现新版本 <b>{{ remoteVersion() }}</b></span>
-          <button class="btn text-white bg-blue" (click)="startUpdate()">更新程序</button>
-        }
-        @case ('downloading') {
-          <span class="text-muted fs-14">
-            正在下载更新包… 已等待 {{ waitSeconds() }} 秒
-          </span>
-        }
-        @case ('countdown') {
-          <span class="text-muted fs-14">更新包就绪，服务将在几秒内自动重启…</span>
-        }
-        @case ('restarting') {
-          <span class="text-muted fs-14">服务重启中… 已等待 {{ waitSeconds() }} 秒</span>
-        }
-        @case ('success') {
-          <span class="text-green fs-14">已更新到 {{ remoteVersion() }}，页面即将刷新…</span>
-        }
-        @case ('stale') {
-          <span class="text-muted fs-14">
-            服务已恢复，更新已安装。版本号仍显示为 {{ version().version }}：当前镜像较旧，
-            未携带版本文件切换逻辑，重建/拉取新镜像后版本号即对齐。
-          </span>
-          <button class="btn text-white bg-blue" (click)="reload()">刷新页面</button>
-        }
-        @case ('failed') {
-          <span class="text-red fs-14">{{ updateError() }}</span>
-          <button class="btn text-blue border-1" (click)="checkUpdate()">重试</button>
-        }
+      </div>
+      @if (updatePhase() === 'available') {
+        <p class="text-muted fs-12 mb-0 mt-8">
+          更新包含前端与后端，下载完成后服务会自动重启并刷新页面；期间请勿关闭或刷新本页。
+        </p>
       }
     </div>
-    @if (updatePhase() === 'available') {
-      <p class="text-muted fs-12 mb-0 mt-8">
-        更新包含前端与后端，下载完成后服务会自动重启并刷新页面；期间请勿关闭或刷新本页。
-      </p>
-    }
   </article>
 </section>
 
