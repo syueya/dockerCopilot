@@ -1,9 +1,9 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/auth.service';
-import { VersionService } from '../core/version.service';
+import { VersionService, formatBuildDate } from '../core/version.service';
 import { UiStateService } from '../core/ui-state.service';
 import { TaskService } from '../core/task.service';
 import { IconComponent } from '../shared/icon/icon.component';
@@ -25,6 +25,8 @@ export class ShellComponent {
   private readonly versionService = inject(VersionService);
   open = false;
   readonly version = signal({ version: '', buildDate: '' });
+  /** 后端构建时间为 UTC，提示里转本地时区 */
+  readonly buildDate = computed(() => formatBuildDate(this.version().buildDate));
   readonly navigationLoading = signal(false);
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
   /** 当前路由 path，用 signal 驱动无 zone 下菜单选中态刷新 */

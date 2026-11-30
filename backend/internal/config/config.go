@@ -178,7 +178,8 @@ func ResolveVersion() {
 		Version = v
 		if BuildDate == "" || BuildDate == "unknown" {
 			if info, err := os.Stat(p); err == nil {
-				BuildDate = info.ModTime().Local().Format(time.RFC1123)
+				// 与 CI 保持一致输出 UTC RFC3339，由前端统一转本地时区展示
+				BuildDate = info.ModTime().UTC().Format(time.RFC3339)
 			}
 		}
 		return

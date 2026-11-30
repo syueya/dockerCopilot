@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SettingsService } from '../../core/settings.service';
-import { VersionService, VersionInfo } from '../../core/version.service';
+import { VersionService, VersionInfo, formatBuildDate } from '../../core/version.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { StatsComponent, StatItem } from '../../shared/stats/stats.component';
@@ -47,6 +47,8 @@ export class MeComponent {
 
   readonly runtime = this.settings.runtime;
   readonly version = signal<VersionInfo>({ version: '', buildDate: '' });
+  /** 后端构建时间为 UTC，展示时转本地时区 */
+  readonly buildDate = computed(() => formatBuildDate(this.version().buildDate));
   readonly showSettings = signal(false);
   readonly showLogs = signal(false);
   readonly stats = computed<readonly StatItem[]>(() => [

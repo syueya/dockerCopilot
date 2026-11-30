@@ -24,11 +24,13 @@ npm run build
 
 echo "==> [2/3] 构建后端二进制 (build/backend/$TARGET_OS/$TARGET_ARCH)"
 VERSION="$(cat "$ROOT/version")"
+# 构建时间统一用 UTC ISO 8601：与 CI 一致，且不含空格（-ldflags 按空格拆分参数）
+BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 OUT="$ROOT/build/backend/$TARGET_OS/$TARGET_ARCH"
 mkdir -p "$OUT"
 cd "$ROOT/backend"
 CGO_ENABLED=0 GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" go build -a --trimpath \
-  -ldflags="-w -s -X 'github.com/onlyLTY/dockerCopilot/internal/config.Version=${VERSION}' -X 'github.com/onlyLTY/dockerCopilot/internal/config.BuildDate=$(date)'" \
+  -ldflags="-w -s -X 'github.com/onlyLTY/dockerCopilot/internal/config.Version=${VERSION}' -X 'github.com/onlyLTY/dockerCopilot/internal/config.BuildDate=${BUILD_DATE}'" \
   -o "$OUT/dockerCopilot" .
 
 if [ "$1" = "docker" ]; then

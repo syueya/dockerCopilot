@@ -8,6 +8,28 @@ export interface VersionInfo {
   buildDate: string;
 }
 
+/** ISO 8601 构建时间（如 2026-11-30T06:55:29Z，CI 统一写入 UTC） */
+const ISO_BUILD_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+
+function pad(n: number): string {
+  return n < 10 ? `0${n}` : `${n}`;
+}
+
+/**
+ * 把后端返回的构建时间转成用户本地时间，固定 yyyy-MM-dd HH:mm:ss 格式。
+ * CI 写入的是 UTC，直接展示会少 8 小时；非 ISO 格式（本地脚本 date 输出）原样返回。
+ */
+export function formatBuildDate(raw: string): string {
+  if (!raw || !ISO_BUILD_DATE.test(raw)) return raw;
+  const ts = Date.parse(raw);
+  if (Number.isNaN(ts)) return raw;
+  const d = new Date(ts);
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  );
+}
+
 export interface HealthInfo {
   status: string;
   version: string;

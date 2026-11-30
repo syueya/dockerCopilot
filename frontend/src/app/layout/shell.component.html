@@ -123,7 +123,7 @@
             <span class="text-muted fs-12">版本信息</span>
             <span
               class="fs-14 fw-650"
-              [matTooltip]="version().buildDate || '构建时间未知'"
+              [matTooltip]="buildDate() || '构建时间未知'"
             >{{ version().version || '读取中' }}</span>
           </div>
         </div>

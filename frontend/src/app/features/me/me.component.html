@@ -51,8 +51,8 @@
       <div class="d-flex items-center flex-wrap gap-12 mt-8">
         <span class="fs-14">
           当前版本 <b>{{ version().version || '未知' }}</b>
-          @if (version().buildDate) {
-            <span class="text-muted fs-12">（{{ version().buildDate }}）</span>
+          @if (buildDate()) {
+            <span class="text-muted fs-12">（{{ buildDate() }}）</span>
           }
         </span>
 
