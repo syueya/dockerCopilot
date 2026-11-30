@@ -1,9 +1,4 @@
 // 关于页特有布局与响应式
-.support-qr {
-  width: min(180px, 100%);
-  aspect-ratio: 1;
-}
-
 .feature-list {
   list-style: none;
 }
@@ -15,8 +10,7 @@
 }
 
 @media (max-width: 600px) {
-  .feature-list,
-  .support-grid {
+  .feature-list {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
