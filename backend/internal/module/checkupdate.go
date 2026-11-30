@@ -96,25 +96,33 @@ func (i *ImageUpdateData) checkSingleImageContext(ctx context.Context, image typ
 		logx.Infof("跳过本地镜像（无远程引用）%s:%s", image.ImageName, image.ImageTag)
 		return nil
 	}
-	token, err := GetTokenWithContext(ctx, image, "")
-	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		logx.Errorf("获取令牌失败，继续检查：%v", err)
-	}
-	digestURL, err := BuildManifestURLWithContext(ctx, image)
-	if err != nil {
-		logx.Error("获取digestURL失败" + err.Error())
+	hosts := RegistryHostsForImage(image.ImageName)
+	if len(hosts) == 0 {
+		logx.Infof("无法解析镜像引用，跳过更新检查 %s:%s", image.ImageName, image.ImageTag)
 		return nil
 	}
-	remoteDigest, err := GetDigestWithContext(ctx, digestURL, token)
-	if err != nil {
+
+	// 依次尝试候选主机，顺序与拉取侧一致：加速源按配置顺序，官方最后回退。
+	// 加速源为空时 hosts 只有官方 registry，即直连。
+	var remoteDigest string
+	var lastErr error
+	for _, host := range hosts {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		imgCtx := WithRegistryHost(ctx, host)
+		remoteDigest, lastErr = fetchRemoteDigest(imgCtx, image)
+		if lastErr == nil {
+			break
+		}
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		logx.Infof("registry %s 检查失败，尝试下一个源：%s:%s: %v", host, image.ImageName, image.ImageTag, lastErr)
+	}
+	if lastErr != nil {
 		// 私有镜像无凭据、镜像已从 registry 删除等均属预期情况，降为 info 避免刷 error。
-		logx.Infof("获取digest失败（跳过该镜像更新检查）%s:%s: %v", image.ImageName, image.ImageTag, err)
+		logx.Infof("获取digest失败（跳过该镜像更新检查）%s:%s: %v", image.ImageName, image.ImageTag, lastErr)
 		return nil
 	}
 	needUpdate := false
@@ -136,6 +144,23 @@ func (i *ImageUpdateData) checkSingleImageContext(ctx context.Context, image typ
 	}
 	i.Set(image.ID, ImageCheckList{NeedUpdate: needUpdate})
 	return nil
+}
+
+// fetchRemoteDigest 针对 ctx 上绑定的 registry 主机取一次远程 digest。
+// 取令牌与取 manifest 必须用同一个主机，否则 token 的 scope/服务端会不匹配。
+func fetchRemoteDigest(ctx context.Context, image types.Image) (string, error) {
+	token, err := GetTokenWithContext(ctx, image, "")
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		logx.Infof("获取令牌失败，继续尝试取 digest：%v", err)
+	}
+	digestURL, err := BuildManifestURLWithContext(ctx, image)
+	if err != nil {
+		return "", err
+	}
+	return GetDigestWithContext(ctx, digestURL, token)
 }
 
 func BuildManifestURL(image types.Image) (string, error) {

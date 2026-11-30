@@ -18,8 +18,12 @@ import (
 
 const ChallengeHeader = "WWW-Authenticate"
 const (
-	DefaultRegistryDomain  = "docker.io"
-	DefaultRegistryHost    = "index.docker.io"
+	DefaultRegistryDomain = "docker.io"
+	// DefaultRegistryHost 是 Docker Hub 的 registry v2 端点，拉取与 push 都走它。
+	DefaultRegistryHost = "registry-1.docker.io"
+	// HubIndexHost 是 Hub 的索引/认证主机（v1 API、镜像搜索），不是 registry v2 端点。
+	// 保留它只为识别并跳过用户把索引主机误填进加速源的配置。
+	HubIndexHost           = "index.docker.io"
 	registryRequestTimeout = 20 * time.Second
 )
 
@@ -219,52 +223,79 @@ func GetRegistryAddressWithContext(ctx context.Context, imageRef string) (string
 	}
 
 	address := ref.Domain(normalizedRef)
-	if address == DefaultRegistryDomain {
-		address = quickestHost(ctx, DefaultRegistryHost, settingstore.GetHubURLs()...)
+	if address == DefaultRegistryDomain || address == HubIndexHost {
+		if override, ok := registryHostFromContext(ctx); ok {
+			return override, nil
+		}
+		address = RegistryHostCandidates()[0]
 	}
 	return address, nil
 }
 
-func quickestHost(ctx context.Context, fallback string, hosts ...string) string {
-	type result struct {
-		host string
-		ok   bool
-	}
-	all := append([]string{fallback}, hosts...)
-	results := make(chan result, len(all))
-	for _, host := range all {
-		host := host
-		go func() {
-			results <- result{host: host, ok: checkHost(ctx, host)}
-		}()
-	}
-	for range all {
-		select {
-		case r := <-results:
-			if r.ok {
-				return r.host
-			}
-		case <-ctx.Done():
-			return fallback
-		}
-	}
-	return fallback
+// registryHostCtxKey 用于在单次检查中锁定 registry 主机，使取令牌与取 manifest 命中同一源。
+type registryHostCtxKey struct{}
+
+// WithRegistryHost 在 ctx 上绑定 registry 主机。
+func WithRegistryHost(ctx context.Context, host string) context.Context {
+	return context.WithValue(ctx, registryHostCtxKey{}, host)
 }
 
-func checkHost(ctx context.Context, host string) bool {
-	probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	URL := "https://" + host + "/v2/"
-	req, err := http.NewRequestWithContext(probeCtx, http.MethodGet, URL, nil)
-	if err != nil {
-		return false
+func registryHostFromContext(ctx context.Context) (string, bool) {
+	if ctx == nil {
+		return "", false
 	}
-	client := http.Client{Timeout: 2 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		logx.Infof("registry 不可达 %s: %s", URL, err)
-		return false
+	host, ok := ctx.Value(registryHostCtxKey{}).(string)
+	return host, ok && host != ""
+}
+
+// isOfficialRegistryAlias 判断 host 是否指向 Docker Hub 本身，这类值不该被当成加速源：
+// docker.io 是规范域名，index.docker.io 是索引/认证主机（不是 v2 端点），
+// registry-1.docker.io 是官方 registry 本体。拉取与更新检查共用这一判断。
+func isOfficialRegistryAlias(host string) bool {
+	return strings.EqualFold(host, DefaultRegistryDomain) ||
+		strings.EqualFold(host, HubIndexHost) ||
+		strings.EqualFold(host, DefaultRegistryHost)
+}
+
+// RegistryHostCandidates 返回 docker.io 官方镜像的 registry 主机候选，顺序与拉取侧一致：
+// 用户配置的加速源按顺序在前，官方 registry 始终作为最后回退。
+// 加速源为空时只剩官方主机，即直连。
+func RegistryHostCandidates() []string {
+	seen := map[string]struct{}{}
+	push := func(out []string, host string) []string {
+		key := strings.ToLower(host)
+		if _, ok := seen[key]; ok {
+			return out
+		}
+		seen[key] = struct{}{}
+		return append(out, host)
 	}
-	defer resp.Body.Close()
-	return resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusUnauthorized
+
+	hubURLs := settingstore.GetHubURLs()
+	out := make([]string, 0, len(hubURLs)+1)
+	for _, host := range hubURLs {
+		host = strings.TrimSpace(host)
+		// 用户配置里的 Hub 别名不是可用的加速源，跳过；官方主机在下面显式追加。
+		if host == "" || strings.EqualFold(host, DefaultRegistryDomain) ||
+			strings.EqualFold(host, HubIndexHost) || strings.EqualFold(host, DefaultRegistryHost) {
+			continue
+		}
+		out = push(out, host)
+	}
+	return push(out, DefaultRegistryHost)
+}
+
+// RegistryHostsForImage 返回该镜像可尝试的 registry 主机序列。
+// 非 docker.io 镜像（ghcr/私有仓等）原样返回自身 domain，与拉取侧一致不做改写；
+// docker.io 镜像返回 RegistryHostCandidates()，即加速源按顺序在前、官方最后回退。
+func RegistryHostsForImage(imageRef string) []string {
+	normalizedRef, err := ref.ParseNormalizedNamed(imageRef)
+	if err != nil {
+		return nil
+	}
+	domain := ref.Domain(normalizedRef)
+	if domain == DefaultRegistryDomain || domain == HubIndexHost {
+		return RegistryHostCandidates()
+	}
+	return []string{domain}
 }

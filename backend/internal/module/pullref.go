@@ -65,7 +65,7 @@ func ResolvePullCandidates(imageRef string) (candidates []string, localName stri
 
 	for _, host := range settingstore.GetHubURLs() {
 		host = strings.TrimSpace(host)
-		if host == "" || strings.EqualFold(host, DefaultRegistryDomain) || strings.EqualFold(host, DefaultRegistryHost) {
+		if host == "" || isOfficialRegistryAlias(host) {
 			continue
 		}
 		add(host + "/" + path + suffix)
